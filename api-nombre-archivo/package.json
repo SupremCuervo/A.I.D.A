@@ -1,0 +1,15 @@
+{
+	"name": "api-nombre-archivo",
+	"version": "0.1.0",
+	"private": true,
+	"description": "API HTTP para generar nombres técnicos de archivo (slug alumno + tipo). Lista para Vercel.",
+	"scripts": {
+		"vercel-build": "echo ok"
+	},
+	"dependencies": {
+		"@vercel/node": "3.2.29"
+	},
+	"devDependencies": {
+		"typescript": "5.7.3"
+	}
+}
