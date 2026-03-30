@@ -1,0 +1,340 @@
+================================================================================
+  INFORMES TÉCNICOS DE CALIDAD EN EL DESARROLLO DE SOFTWARE
+  Sistema: A.I.D.A (Expediente y orientación educativa)
+  Documento: calidadAida.txt
+================================================================================
+
+Este documento cumple dos fines:
+  (A) Describir las secciones que suelen conformar un informe técnico de
+      calidad en el desarrollo de software (marco conceptual).
+  (B) Documentar los resultados del proceso de aseguramiento de calidad
+      aplicado al sistema A.I.D.A, en coherencia con el plan de pruebas
+      (PruebasAida.txt) y el estado del repositorio.
+
+Referencias orientativas (no exhaustivas):
+  • ISO/IEC 25010 — Modelo de calidad del producto software.
+  • ISO/IEC 25023 — Medición de calidad del producto.
+  • IEEE 829 — Documentación de pruebas de software (plan, especificación,
+    informe de pruebas).
+  • Buenas prácticas de aseguramiento de calidad (QA): revisión de código,
+    pruebas, trazabilidad, gestión de defectos.
+
+
+------------------------------------------------------------------------------
+PARTE I — SECCIONES TÍPICAS DE UN INFORME TÉCNICO DE CALIDAD
+------------------------------------------------------------------------------
+
+Un informe técnico de calidad en desarrollo de software es un documento
+formal o semi-formal que comunica el estado de la calidad del producto o del
+proceso, con base en evidencia (mediciones, pruebas, revisiones). Las
+secciones siguientes son las más habituales; no todas son obligatorias en
+cada organización, pero permiten distinguir claramente el contenido esperado.
+
+------------------------------------------------------------------------------
+I.1  Identificación y control del documento
+------------------------------------------------------------------------------
+    • Título, versión, fecha, autor(es), aprobaciones.
+    • Alcance del informe (qué producto, qué release, qué entorno).
+    • Referencias a otros documentos (plan de pruebas, especificación,
+      contrato, normativa interna).
+
+
+------------------------------------------------------------------------------
+I.2  Resumen ejecutivo
+------------------------------------------------------------------------------
+    • Síntesis en lenguaje accesible para dirección o cliente: veredicto
+      global (p. ej. “apto para liberación con condiciones”), riesgos
+      principales y decisiones recomendadas.
+    • Debe poder leerse sin entrar al detalle técnico de tablas y anexos.
+
+
+------------------------------------------------------------------------------
+I.3  Objetivos y criterios de calidad
+------------------------------------------------------------------------------
+    • Qué se pretendía medir o verificar (funcionalidad, fiabilidad,
+      seguridad, usabilidad, mantenibilidad, rendimiento, etc.).
+    • Criterios de aceptación acordados (p. ej. “0 defectos críticos
+      abiertos”, “100 % casos de regresión P1 ejecutados”).
+    • Relación con el modelo de calidad usado (p. ej. ISO 25010).
+
+
+------------------------------------------------------------------------------
+I.4  Alcance y exclusiones
+------------------------------------------------------------------------------
+    • Módulos, plataformas y versiones incluidas en la evaluación.
+    • Qué quedó explícitamente fuera (p. ej. pentest formal, carga masiva).
+
+
+------------------------------------------------------------------------------
+I.5  Metodología y actividades de aseguramiento de calidad
+------------------------------------------------------------------------------
+    • Tipos de prueba aplicados (funcional, integración, regresión,
+      exploratoria, usabilidad, seguridad básica, etc.).
+    • Revisiones estáticas (code review, checklist de diseño).
+    • Herramientas utilizadas (CI, analizadores, gestores de pruebas).
+    • Entornos (desarrollo, staging, producción solo lectura, etc.).
+
+
+------------------------------------------------------------------------------
+I.6  Resultados de las pruebas y mediciones
+------------------------------------------------------------------------------
+    • Resumen cuantitativo: casos planificados / ejecutados / pasados /
+      fallados / bloqueados.
+    • Cobertura (de requisitos, de código si aplica).
+    • Métricas de defectos: encontrados, cerrados, pendientes por severidad.
+    • Resultados de mediciones de calidad no funcionales (tiempos de respuesta,
+      errores bajo carga, si se midieron).
+
+
+------------------------------------------------------------------------------
+I.7  Trazabilidad
+------------------------------------------------------------------------------
+    • Matriz o tabla: requisito / historia de usuario ↔ caso de prueba
+      ↔ resultado ↔ defecto (si lo hay).
+    • Facilita demostrar que lo crítico fue verificado.
+
+
+------------------------------------------------------------------------------
+I.8  Defectos y hallazgos
+------------------------------------------------------------------------------
+    • Listado o referencia a herramienta de seguimiento (issues).
+    • Severidad, prioridad, estado, workaround.
+    • Defectos conocidos aceptados para la liberación (con justificación).
+
+
+------------------------------------------------------------------------------
+I.9  Riesgos y limitaciones
+------------------------------------------------------------------------------
+    • Riesgos residuales de calidad (áreas poco probadas, dependencias
+      externas inestables).
+    • Limitaciones del propio proceso de QA (tiempo, datos de prueba,
+      cobertura parcial).
+
+
+------------------------------------------------------------------------------
+I.10 Conclusiones y recomendaciones
+------------------------------------------------------------------------------
+    • Veredicto explícito respecto a los criterios de I.3.
+    • Recomendaciones: correcciones antes de release, deuda técnica,
+      mejoras de proceso o automatización.
+
+
+------------------------------------------------------------------------------
+I.11 Anexos y evidencias
+------------------------------------------------------------------------------
+    • Capturas, logs, extractos de reportes de CI, scripts de prueba,
+      datos anonimizados.
+    • Glosario y abreviaturas si aplica.
+
+
+La Parte I sirve como plantilla conceptual: un informe puede fusionar
+secciones (p. ej. I.6 e I.8 en un solo capítulo) o añadir capítulos
+específicos (seguridad, accesibilidad, cumplimiento legal).
+
+
+================================================================================
+PARTE II — RESULTADOS DEL ASEGURAMIENTO DE CALIDAD DEL SISTEMA A.I.D.A
+================================================================================
+
+------------------------------------------------------------------------------
+II.1  Identificación del producto y documentos relacionados
+------------------------------------------------------------------------------
+
+    Nombre del sistema:     A.I.D.A — expediente y orientación educativa.
+    Componentes principales:
+      • aida-web — aplicación Next.js (panel alumno, panel orientador, APIs
+        bajo /api/alumno/* y /api/orientador/*, integración Supabase y OCR).
+      • Supabase — base de datos, almacenamiento, funciones Edge (p. ej.
+        aida-data), políticas RLS.
+      • AppAida (Flutter) — acceso por rol (alumno / orientador), flujos
+        alineados con el backend.
+
+    Documento de pruebas de referencia: PruebasAida.txt (plan alineado en
+    parte a IEEE 829, avance documentado en el propio archivo).
+
+    Versión / commit bajo evaluación: [COMPLETAR — git rev-parse HEAD, tag].
+    Entorno de validación: [COMPLETAR — local / staging / producción].
+    Fecha de este informe de calidad: 2026-03-29
+
+
+------------------------------------------------------------------------------
+II.2  Objetivos de calidad aplicados a A.I.D.A
+------------------------------------------------------------------------------
+
+    Objetivos alineados con el plan de pruebas (PruebasAida.txt):
+      • Verificar flujos críticos: sesión orientador (web y app), acceso
+        alumno (clave de grupo, cuenta, JWT/cookies), gestión de documentos
+        y estados de entrega, panel orientador (grupos, expediente, validación
+        / rechazo, adjuntos, escáner/OCR cuando la API esté configurada).
+      • Comprobar coherencia de APIs (códigos HTTP, mensajes de error de
+        negocio) y, puntualmente, políticas de datos en Supabase.
+      • Usabilidad básica y mensajes claros en errores habituales.
+
+    Criterios de aceptación operativos (ejemplo; ajustar con el equipo):
+      • Sin bloqueo en el “humo” definido en PruebasAida.txt §6 (acceso
+        orientador y flujo mínimo alumno).
+      • Defectos críticos del flujo documental resueltos o explícitamente
+        aceptados por el responsable del producto.
+
+
+------------------------------------------------------------------------------
+II.3  Alcance del aseguramiento de calidad (estado actual)
+------------------------------------------------------------------------------
+
+    Incluido (según plan):
+      • Pruebas funcionales de caja negra sobre UI web y llamadas API.
+      • Pruebas exploratorias y de usabilidad ligera.
+      • Verificación de integración con Supabase y bucket cuando el entorno
+        está configurado (.env según aida-web/.env.example).
+      • App móvil: flujos principales de rol y pantallas alineadas con
+        backend (validación manual o con checklist).
+
+    Parcialmente cubierto o pendiente de refuerzo:
+      • Automatización de regresión: el plan indica que Vitest/Jest y E2E
+        (Playwright/Cypress) y flutter_test son objetivo; la adopción en CI
+        debe documentarse cuando exista.
+      • Matriz de trazabilidad requisito ↔ caso ↔ resultado: indicada como
+        entregable [COMPLETAR] en PruebasAida.txt.
+
+    Fuera de alcance del plan actual (explícito en PruebasAida.txt):
+      • Pruebas de carga masiva y stress.
+      • Matriz exhaustiva de navegadores legacy.
+      • Pentest formal; calidad intrínseca del proveedor OCR (solo integración
+        y manejo de error en AIDA).
+
+
+------------------------------------------------------------------------------
+II.4  Actividades realizadas (proceso de QA)
+------------------------------------------------------------------------------
+
+    Planificación:
+      • Definición de características a probar y prioridades (C1–C10 en
+        PruebasAida.txt §4).
+
+    Diseño y preparación:
+      • Identificación de ítems de prueba, entornos y herramientas propuestas
+        (navegador, DevTools, cliente HTTP, Supabase Dashboard, Flutter).
+
+    Ejecución:
+      • Casos funcionales y sesiones exploratorias según disponibilidad del
+        equipo [COMPLETAR: fechas, responsables, número de sesiones].
+      • Registro de resultados: [COMPLETAR — hoja de cálculo, issues en
+        GitHub, o tabla anexa].
+
+    Cierre parcial:
+      • Consolidación de hallazgos y decisión de liberación o iteración
+        [COMPLETAR].
+
+
+------------------------------------------------------------------------------
+II.5  Resultados resumidos (mediciones y pruebas)
+------------------------------------------------------------------------------
+
+    Tabla orientativa — completar con datos reales de ejecución:
+
+    ┌────────────────────────────┬──────────┬──────────┬──────────┐
+    │ Indicador                  │ Plan     │ Ejecutado│ Resultado│
+    ├────────────────────────────┼──────────┼──────────┼──────────┤
+    │ Casos / escenarios P1      │ [COMPLETAR]        │ [COMPLETAR]        │
+    │ Casos pasados              │ —        │ [COMPLETAR]        │ [COMPLETAR]        │
+    │ Casos fallados             │ —        │ [COMPLETAR]        │ [COMPLETAR]        │
+    │ Defectos abiertos críticos │ —        │ [COMPLETAR]        │ [COMPLETAR]        │
+    │ Defectos abiertos mayor    │ —        │ [COMPLETAR]        │ [COMPLETAR]        │
+    └────────────────────────────┴──────────┴──────────┴──────────┘
+
+    Características de mayor prioridad según plan (ver PruebasAida.txt):
+      C1 Login/sesión orientador     C2 Flujo alumno
+      C3 Documentos alumno           C4 Revisión orientador
+      C5 Subida orientador           … (C6–C10 según tabla del plan)
+
+    Estado por característica: [COMPLETAR — OK / OK con observaciones / No OK]
+
+    Análisis estático:
+      • flutter analyze sobre módulos orientador y servicios asociados se
+        ha utilizado en desarrollo para validar ausencia de errores de
+        análisis en archivos modificados [ajustar según evidencia de CI].
+
+    Cobertura de código (web/móvil): [COMPLETAR — % si existe suite
+    automatizada; si no aplica, indicar “no medida”].
+
+
+------------------------------------------------------------------------------
+II.6  Defectos y seguimiento
+------------------------------------------------------------------------------
+
+    Herramienta de seguimiento: [COMPLETAR — p. ej. GitHub Issues / Jira].
+
+    Resumen:
+      • Total reportados en el ciclo: [COMPLETAR]
+      • Cerrados: [COMPLETAR]
+      • Abiertos por severidad: Crítica [ ] Mayor [ ] Menor [ ] Cosmética [ ]
+
+    Defectos conocidos aceptados para la versión actual:
+      • [COMPLETAR — ID, descripción breve, workaround, responsable]
+
+
+------------------------------------------------------------------------------
+II.7  Trazabilidad (requisito / caso / resultado)
+------------------------------------------------------------------------------
+
+    La trazabilidad completa debe registrarse en la matriz citada en
+    PruebasAida.txt §7.
+
+    Ejemplo de fila (rellenar en la matriz formal):
+
+      Requisito / HU    Caso ID    Resultado    Defecto    Evidencia
+      ----------------  ---------  -----------  ---------  ----------
+      [COMPLETAR]       [COMPLETAR] [COMPLETAR]  [N/A]      [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+II.8  Riesgos residuales de calidad
+------------------------------------------------------------------------------
+
+    • Dependencia de servicios externos (Supabase, OCR): indisponibilidad o
+      cuotas puede impedir pruebas o uso en producción.
+    • Configuración de entorno: omisión de variables en .env puede simular
+      fallos de producto; mitigación: checklist de despliegue y .env.example.
+    • Automatización limitada: regresión manual consume tiempo y puede dejar
+      huecos entre releases.
+    • [COMPLETAR — riesgos específicos del proyecto]
+
+
+------------------------------------------------------------------------------
+II.9  Conclusiones y recomendaciones
+------------------------------------------------------------------------------
+
+    Conclusión preliminar (sustituir tras ejecutar y cerrar el ciclo de
+    pruebas planificado):
+
+      El sistema A.I.D.A cuenta con un plan de pruebas documentado
+      (PruebasAida.txt) que define alcance, prioridades y entregables. El
+      aseguramiento de calidad debe completarse ejecutando los escenarios
+      priorizados, registrando evidencias y cerrando o gestionando defectos
+      antes de declarar un build como “listo para producción”.
+
+    Recomendaciones técnicas:
+      1. Completar la matriz de trazabilidad y el registro de ejecución §II.5.
+      2. Introducir pruebas automatizadas incrementales (API/E2E web,
+         flutter_test) y ejecutarlas en CI.
+      3. Mantener sincronizados los flujos web y Flutter cuando cambien las
+         APIs (contrato y versionado de Edge/Next).
+      4. Revisar periódicamente RLS y permisos en Supabase tras cambios de
+         esquema.
+
+
+------------------------------------------------------------------------------
+II.10  Aprobaciones y próxima revisión
+------------------------------------------------------------------------------
+
+    Elaborado por:     [COMPLETAR]
+    Revisado por QA:   [COMPLETAR]
+    Aprobado por:      [COMPLETAR]
+
+    Próxima revisión del informe: [COMPLETAR — tras siguiente release o
+    cierre de sprint de pruebas]
+
+
+================================================================================
+  FIN DEL DOCUMENTO — calidadAida.txt
+================================================================================

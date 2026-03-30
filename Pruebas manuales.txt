@@ -1,0 +1,132 @@
+================================================================================
+PRUEBAS MANUALES — AIDA
+================================================================================
+Documento: 10. Casos de Prueba Detallados
+Fecha de ejecución (automática): 2026-03-29
+Entorno de pruebas automáticas: aida-web, Vitest 3.0.5 (Node), comando: npm run test
+
+NOTA IMPORTANTE SOBRE ALCANCE
+--------------------------------------------------------------------------------
+• Se ejecutaron en este entorno todas las pruebas UNITARIAS disponibles (Vitest):
+  19 pruebas en 4 archivos — resultado: TODAS PASARON.
+• Los casos L-01 a L-15, CAM-01 a CAM-15 y OCR-01 a OCR-12 descritos abajo son
+  en su mayoría pruebas MANUALES o E2E (navegador, Supabase en vivo, app Flutter,
+  políticas RLS). El agente no puede reproducirlas íntegramente aquí.
+• Donde aparece "Resultado real" heredado del reporte previo del usuario, se
+  conserva tal cual. Donde no hubo ejecución E2E en esta sesión, se indica
+  "Pendiente (manual)" u observación técnica verificada en código.
+
+NOTA TÉCNICA OCR / BASE DE DATOS (aida-web)
+--------------------------------------------------------------------------------
+El esquema en Supabase para entregas_documento_alumno usa:
+  ocr_campos (jsonb), ocr_tramite (text), ocr_extraido_en (timestamptz), ocr_error (text)
+NO existen en este proyecto las columnas ocr_texto, ocr_confianza, ocr_estado ni
+ocr_fecha_proceso citadas en algunos guiones. Para validar OCR hay que revisar
+esos cuatro campos y el flujo en subir-documento (Storage primero, luego OCR).
+
+LÍMITE DE SUBIDA (API alumno)
+--------------------------------------------------------------------------------
+subir-documento: tamaño máximo 15 MB (no 10 MB) si el guion decía 10 MB.
+
+RESUMEN EJECUCIÓN AUTOMÁTICA (Vitest)
+--------------------------------------------------------------------------------
+Archivo                                  | Tests | Estado
+-----------------------------------------|-------|--------
+src/lib/nombre-archivo.test.ts           |   6   | PASADO
+src/lib/alumno/jwt-cookies.test.ts       |   4   | PASADO
+src/lib/ocr/config-servidor.test.ts      |   4   | PASADO
+src/lib/ocr/extract-servidor.test.ts     |   5   | PASADO
+-----------------------------------------|-------|--------
+TOTAL                                    |  19   | PASADO
+
+================================================================================
+10. Casos de Prueba Detallados
+================================================================================
+Esta sección contiene la lista completa de pruebas dividida en tres categorías:
+Login / Sesión, Cámara / Subida de Archivos y OCR. El objetivo es detectar
+problemas o situaciones imprevistas en cada área antes de la entrega final.
+
+Las columnas Resultado real y Observaciones deben llenarse durante la ejecución
+de las pruebas (y se completan aquí con lo ejecutado o pendiente).
+
+================================================================================
+10.1  Login y Sesión  (L-01 al L-15)
+================================================================================
+Campos separados por TAB.
+
+ID	Descripción del caso	Precondición	Pasos a seguir	Resultado esperado	Resultado real	Observaciones
+L-01	Login orientador con credenciales válidas	App activa, cuenta orientador en Supabase	1. Abrir panel web 2. Email y password correctos 3. Iniciar sesión	Redirige al dashboard. JWT/cookie guardado.	Es posible acceder al panel.	Pendiente (manual UI). No cubierto por Vitest E2E.
+L-02	Login orientador con password incorrecto	Cuenta orientador existente	1. Email válido 2. Password incorrecto 3. Iniciar sesión	Mensaje de error visible. No redirige. No se guarda sesión.	Credenciales incorrectas es el mensaje que aparece.	Pendiente (manual UI).
+L-03	Login orientador con email no registrado	Ninguna cuenta con ese email	1. Email inexistente 2. Cualquier password 3. Iniciar sesión	Mensaje usuario no encontrado. No redirige.	Credenciales incorrectas es el mensaje que aparece.	Pendiente (manual). Mensaje genérico "credenciales incorrectas" es habitual por seguridad.
+L-04	Login orientador con campos vacíos	App activa	1. Email y password en blanco 2. Iniciar sesión	Validación: ambos obligatorios. Sin petición al servidor.	Rellena este campos es el valor que aparece.	Pendiente (manual UI).
+L-05	Persistencia de sesión al recargar página	Orientador ya inició sesión (L-01)	1. F5 2. Verificar dashboard	Sigue autenticado. No va al login.	Al recargar se manda un mensaje de verificando sección.	Pendiente (manual UI).
+L-06	Cierre de sesión (logout)	Orientador con sesión	1. Cerrar sesión	Sesión eliminada. Redirige login. Cookie borrada.	Se elimina la sesión; al regresar no es posible sin login.	Pendiente (manual UI).
+L-07	Acceso directo a ruta protegida sin sesión	Sin sesión	1. URL directa del dashboard	Redirige al login. No muestra datos.	Se redirige al login.	Pendiente (manual UI).
+L-08	Flujo alumno: clave de grupo válida	Grupo activo con clave en BD	1. Web/app alumno 2. Clave correcta 3. Continuar	Pide número de cuenta. Avanza.	Verifica si el token es correcto o existe y sigue a la siguiente sección.	Pendiente (manual + Supabase).
+L-09	Flujo alumno: clave de grupo incorrecta	App activa	1. Clave inexistente 2. Continuar	Error clave inválida. No avanza.	Mensaje de que el token no existe.	Pendiente (manual).
+L-10	Flujo alumno: grupo con acceso vencido	Grupo vencido	1. Clave de grupo vencido 2. Continuar	Error acceso cerrado.	Esta clave ya no permite acceso: finalizó la fecha límite configurada para el grupo.	Pendiente (manual).
+L-11	Flujo alumno: cuenta correcta dentro del grupo	Tras L-08	1. Cuenta registrada en grupo 2. Confirmar	Accede a expediente y documentos.	Entras correctamente al panel del alumno.	Pendiente (manual).
+L-12	Flujo alumno: cuenta no pertenece al grupo	Clave válida	1. Cuenta NO en el grupo 2. Confirmar	Error. No accede.	Tu nombre no coincide con el padrón de este grupo. Debe escribirse tal como registró el orientador. Ese mensaje es el que sale.	Pendiente (manual).
+L-13	Caducidad del token JWT	Sesión/tokens expirados	1. Esperar expiración o simular 2. Acción ej. subir doc	401, mensaje sesión expirada, redirige login.	Redirije al login.	Vitest: jwt-cookies.test.ts rechaza token expirado/alterado. UI/mensaje: manual.
+L-14	Login orientador en app móvil Flutter	Build Flutter, cuenta activa	1. App 2. Rol Orientador 3. Credenciales	Panel orientador. Sesión activa.	Se puede acceder al sistema del orientador correctamente.	Pendiente (solo Flutter; no ejecutado aquí).
+L-15	Selección de rol en app móvil (pantalla inicial)	App Flutter	1. Abrir app 2. Ver Alumno / Orientador	Ambas opciones visibles. Ninguna bloqueada.	Efectivamente se muestran los dos roles.	Pendiente (solo Flutter; no ejecutado aquí).
+
+================================================================================
+10.2  Cámara / Subida de Archivos  (CAM-01 al CAM-15)
+================================================================================
+
+ID	Descripción del caso	Precondición	Pasos a seguir	Resultado esperado	Resultado real	Observaciones
+CAM-01	Subida de documento válido por alumno (PDF)	Alumno con sesión, expediente abierto	1. Subir documento 2. PDF válido (guion <10 MB; API actual 15 MB) 3. Confirmar	Documento en lista Pendiente. Registro en BD.	Se sube correctamente el pdf.	Reporte usuario; límite API 15 MB.
+CAM-02	Subida de imagen válida por alumno (JPG/PNG)	Alumno con sesión	1. JPG o PNG 2. Confirmar	Imagen en lista Pendiente.	Pendiente (manual E2E).	Vitest parcial: extensiones permitidas (nombre-archivo.test.ts).
+CAM-03	Subida de archivo que excede el límite de tamaño	Alumno con sesión	1. Archivo mayor al límite (p. ej. >15 MB en API) 2. Confirmar	Error: archivo demasiado grande. No se guarda.	Pendiente (manual E2E).	API subir-documento: 15 MB.
+CAM-04	Subida de tipo de archivo no permitido	Alumno con sesión	1. .exe, .zip u otro no permitido 2. Confirmar	Error. No se guarda en storage.	Pendiente (manual E2E).	Vitest: exe/zip rechazados al nombrar; input accept en UI.
+CAM-05	Subida sin seleccionar archivo	Alumno con sesión	1. Subir sin archivo 2. Confirmar	Validación visible. Sin petición.	Pendiente (manual E2E).	
+CAM-06	Visualización del estado del documento tras subida	Tras CAM-01	1. Listado documentos 2. Ver estado recién subido	Estado Pendiente visible junto al documento.	Pendiente (manual E2E).	Fila corregida respecto a columnas del guion.
+CAM-07	Descarga de documento subido por alumno	Documento en expediente	1. Clic Descargar 2. Verificar archivo	Mismo contenido y nombre coherente.	Pendiente (manual E2E).	
+CAM-08	Eliminación de documento por alumno	Documento Pendiente	1. Eliminar 2. Confirmar	Quitado de lista, storage y BD.	Pendiente (manual E2E).	
+CAM-09	Orientador sube documento al expediente	Orientador activo, alumno seleccionado	1. Expediente 2. Subir desde panel orientador 3. Confirmar	Documento visible; origen orientador.	Pendiente (manual E2E).	
+CAM-10	Orientador sube 5 documentos con adjuntos simultáneamente	Orientador activo	1. Cinco archivos + adjuntos 2. Confirmar masivo	Los 5 y adjuntos visibles.	Pendiente (manual E2E).	
+CAM-11	Validación de documento por orientador	Doc Pendiente en expediente	1. Expediente 2. Validar 3. Confirmar	Estado Validado; alumno ve el cambio.	Pendiente (manual E2E).	
+CAM-12	Rechazo de documento por orientador	Doc Pendiente	1. Rechazar 2. Motivo 3. Confirmar	Rechazado; motivo visible.	Pendiente (manual E2E).	
+CAM-13	Listado de documentos por alumno en panel orientador	Orientador activo, alumno con docs	1. Grupos → alumno → expediente	Listado completo con estados.	Pendiente (manual E2E).	
+CAM-14	Subida con red lenta o interrumpida	Alumno activo, DevTools throttling	1. Red lenta 2. Subir 3. Observar	Indicador de carga; error claro si falla.	Pendiente (manual E2E).	
+CAM-15	Acceso al storage sin permiso (RLS)	Alumno A autenticado	1. URL directa documento alumno B sin credenciales B	403 o sin contenido.	Pendiente (manual + RLS Supabase).	
+
+================================================================================
+10.3  OCR — Extracción y Persistencia  (OCR-01 al OCR-12)
+================================================================================
+(Ajuste del guion: validar contra ocr_campos, ocr_tramite, ocr_extraido_en, ocr_error.)
+
+ID	Descripción del caso	Precondición	Pasos a seguir	Resultado esperado	Resultado real	Observaciones
+OCR-01	Extracción de texto tras subida de PDF con texto legible	API OCR activa (AIDA_OCR_API_BASE_URL), migración aplicada	1. PDF texto claro 2. Esperar 3. Consultar BD	Campos OCR persistidos (ocr_campos, ocr_extraido_en o ocr_error).	Pendiente (manual + Supabase).	Guion habla de ocr_texto/ocr_estado; esquema real: jsonb ocr_campos + ocr_error. Vitest: mock PDF prepare+extract OK.
+OCR-02	Extracción en imagen JPG con texto claro	API OCR activa	1. JPG legible 2. Esperar 3. Supabase	Datos en ocr_campos / fechas / error.	Pendiente (manual).	Vitest: imagen + extract mock OK.
+OCR-03	Comportamiento con imagen borrosa o ilegible	API OCR activa	1. Imagen borrosa 2. Esperar	Resultado con baja confianza o vacío; flujo sin romper.	Pendiente (manual).	ocr_error o campos vacíos según API.
+OCR-04	Documento completamente en blanco	API OCR activa	1. PDF/imagen en blanco 2. Esperar	Sin error no manejado; registro coherente.	Pendiente (manual).	
+OCR-05	Manejo de timeout de la API OCR	API lenta o caída	1. Retrasar/deshabilitar OCR 2. Subir 3. Observar	Timeout manejado; expediente consistente.	Pendiente (manual).	Vitest: config timeout; contrato extract.
+OCR-06	Manejo de error 500 en la API OCR	Servicio en error	1. Forzar 500 o desconexión 2. Subir 3. BD/UI	Fallo en ocr_error; documento puede seguir en expediente.	Pendiente (manual).	Vitest: success false. Flujo subir-documento: Storage antes que OCR.
+OCR-07	OCR no configurado (sin URL de entorno)	Sin AIDA_OCR_API_BASE_URL (y sin demo en prod)	1. Subir documento	Subida puede completarse; OCR sin datos o ocr_error controlado.	Pendiente (manual prod).	Vitest: ocr_no_configurado.
+OCR-08	Persistencia de campos OCR en BD	Tras OCR-01 u OCR-02	1. entregas_documento_alumno en Dashboard	ocr_campos, ocr_tramite, ocr_extraido_en, ocr_error consistentes.	Pendiente (manual).	Sustituye guion ocr_texto/confianza/ocr_estado.
+OCR-09	Visualización del resultado OCR en panel orientador	Doc procesado	1. Expediente orientador 2. Ver documento	Datos o resumen OCR visibles.	Pendiente (manual UI).	
+OCR-10	OCR en PDF de más de 5 páginas	API OCR activa	1. PDF multipágina 2. Esperar 3. BD	Resultado según diseño del servicio (p. ej. primera página).	Pendiente (manual).	Prepare envía raster; ver microservicio OCR.
+OCR-11	Concurrencia: dos subidas simultáneas con OCR	Dos sesiones alumnos	1. A y B suben a la vez	Registros separados por cuenta; sin mezcla.	Pendiente (manual).	
+OCR-12	Reintento con documento en error OCR	Doc con ocr_error	1. Reintentar si existe; si no, ver estado	Reintento o estado visible sin bloquear.	Pendiente (manual).	Re-subir mismo tipo sustituye entrega; sin botón "reintentar OCR" explícito en código revisado.
+
+================================================================================
+Resumen de casos por categoría
+================================================================================
+Categoría                        | Total casos | Pasados (esta sesión) | Fallados | Bloqueados / Pendiente manual
+---------------------------------|------------|------------------------|----------|-------------------------------
+Login y Sesión (L-xx)            |     15     | 1 parcial (L-13 Vitest)|    0     | 14 E2E/UI/Flutter
+Cámara / Subida (CAM-xx)        |     15     | 0 E2E; parcial unitario |   0     | 15 manual (helpers OK en Vitest)
+OCR (OCR-xx)                    |     12     | 0 E2E; parcial contrato |   0     | 12 manual + alinear columnas BD
+---------------------------------|------------|------------------------|----------|-------------------------------
+TOTAL                            |     42     | Ver Vitest 19 tests OK |    0     | Mayoria E2E
+
+Notas finales
+--------------------------------------------------------------------------------
+• Repetir esta matriz en entorno staging con credenciales reales y marcar cada
+  "Pendiente (manual)" como OK/NOK con fecha y captura si aplica.
+• Tras cada corrida manual, actualizar solo las columnas Resultado real y
+  Observaciones en este archivo o en la hoja de control del equipo.
+
+Fin del documento

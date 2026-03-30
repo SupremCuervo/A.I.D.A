@@ -1,0 +1,432 @@
+================================================================================
+  PLAN DE PRUEBAS E INFORME DE RESULTADOS — A.I.D.A
+  (Plan alineado a IEEE-829 + secciones de informe técnico de pruebas)
+  Documento: PruebasAida.txt
+================================================================================
+
+    Partes del documento:
+      • Secciones 1 a 8: planificación y alcance de las pruebas.
+      • Sección 9: descripción de las secciones que conforman un informe
+        técnico de pruebas en el desarrollo de software.
+      • Sección 10: resultados de las pruebas de software del sistema A.I.D.A
+        (completar tras cada ciclo de ejecución).
+      • Documento relacionado: calidadAida.txt (aseguramiento de calidad).
+
+------------------------------------------------------------------------------
+1. IDENTIFICADOR DEL PLAN Y REFERENCIAS (IEEE-829 §1)
+------------------------------------------------------------------------------
+
+1.1 Título del proyecto y nombre de la aplicación
+    • Proyecto: A.I.D.A — Sistema de expediente y orientación educativa.
+    • Aplicación web: aida-web (Next.js), repositorio en GitHub.
+    • Aplicación móvil: AppAida / paquete Flutter "aida" (mismo ecosistema).
+
+1.2 Enlace al repositorio de GitHub
+    • [COMPLETAR] https://github.com/<usuario-o-organizacion>/<repo-aida>
+    • Rama / tag de referencia para pruebas: [COMPLETAR] main / v1.x
+
+1.3 Documentos base
+    • README.md del repositorio (instalación, variables de entorno, despliegue).
+    • aida-web/.env.example (configuración esperada: Supabase, bucket, JWT, OCR).
+    • Historias de usuario / enunciado de práctica: [COMPLETAR o adjuntar ruta].
+    • Esquema SQL: aida-web/supabase/ (incl. migracion_entregas_ocr_campos.sql).
+
+
+------------------------------------------------------------------------------
+2. INTRODUCCIÓN Y ALCANCE (§2 y §3 — parcial)
+------------------------------------------------------------------------------
+
+2.1 Objetivo del plan
+    El propósito de este plan es definir la estrategia, recursos y planeación
+    para probar la aplicación web y el conjunto del sistema A.I.D.A (web +
+    funciones Edge + app móvil donde aplique), asegurando que los flujos
+    críticos de alumno, orientador y administración de documentos se comporten
+    según lo esperado.
+
+2.2 Alcance — ítems que SÍ se probarán (módulos / funcionalidades principales)
+    • Acceso y sesión: alumno (clave de grupo, cuenta, JWT/cookies); orientador
+      (login panel); caducidad de grupo / archivo muerto si aplica.
+    • Expediente alumno (web): carga y listado de documentos, descarga,
+      eliminación, estados (pendiente, revisión manual, validado, rechazado).
+    • Panel orientador (web): grupos, alumnos, expediente por cuenta,
+      validación/rechazo de entregas, subida de documentos por orientador,
+      adjuntos, escáner/OCR cuando esté configurado (AIDA_OCR_API_BASE_URL).
+    • APIs servidor (Next): rutas bajo /api/alumno/* y /api/orientador/*
+      relevantes a los flujos anteriores (códigos HTTP, errores de negocio).
+    • Supabase: RLS coherente con rol (verificación puntual con service role
+      vs. políticas documentadas).
+    • App móvil Flutter: elección de rol, login orientador, flujo alumno
+      (clave → cuenta), pantallas principales alineadas con backend.
+    • Persistencia OCR (cuando migración aplicada): columnas ocr_* en
+      entregas_documento_alumno tras subida.
+
+2.3 Fuera de alcance (ejemplos; ajustar según acuerdo del equipo)
+    • Pruebas de rendimiento bajo carga masiva (stress, soak).
+    • Matriz exhaustiva de compatibilidad con navegadores legacy (p. ej. IE).
+    • Auditoría de seguridad formal (pentest) fuera de este plan.
+    • Calidad del servicio OCR externo (tercero); solo se valida integración
+      y manejo de error/timeout en AIDA.
+
+
+------------------------------------------------------------------------------
+3. IDENTIFICACIÓN DE LOS ÍTEMS DE PRUEBA (§4)
+------------------------------------------------------------------------------
+
+3.1 Versión bajo prueba
+    • Versión / release: [COMPLETAR] ej. 0.1.0 / build móvil 1.0.0+1
+    • Commit hash (git): [COMPLETAR] git rev-parse HEAD
+    • Fecha de congelación del build: [COMPLETAR]
+
+3.2 Enlaces y artefactos
+    • Código: mismo repositorio §1.2.
+    • Despliegue web (staging/producción): [COMPLETAR URL]
+    • APK/IPA o build de prueba móvil: [COMPLETAR enlace o carpeta de artefactos]
+
+
+------------------------------------------------------------------------------
+4. CARACTERÍSTICAS A PROBAR (§5 — parcial)
+------------------------------------------------------------------------------
+
+    Característica                                      Prioridad
+    -----------------------------------------------------------------
+    C1. Login / sesión orientador (web y app)            Alta
+    C2. Flujo alumno: validar clave y acceso con cuenta Alta
+    C3. Subida y estado de documentos (alumno)           Alta
+    C4. Revisión orientador: validar / rechazar entrega Alta
+    C5. Subida orientador (5 documentos + adjuntos)      Alta
+    C6. Descarga de archivos desde panel                 Media
+    C7. OCR: extracción y persistencia (si API activa)   Media
+    C8. Mensajes de error y límites (tamaño archivo, 401) Media
+    C9. UI responsive y usabilidad básica                Media
+    C10. Cierre de acceso por grupo vencido / archivo    Baja
+
+
+------------------------------------------------------------------------------
+5. ENFOQUE GENERAL DE LA PRUEBA (§7 — parcial)
+------------------------------------------------------------------------------
+
+5.1 Tipos de prueba
+    • Funcional (caja negra): casos desde la interfaz y APIs sin inspeccionar
+      implementación interna; verificación de entradas/salidas esperadas.
+    • Usabilidad (ligera): claridad de mensajes, flujos completos sin guía.
+    • Exploratoria: sesiones time-boxed para encontrar defectos no previstos.
+    • Apoyo con IA: generación/revisión de casos de prueba, checklists y
+      borradores de datos; la ejecución y el veredicto final son responsabilidad
+      del equipo humano.
+    • Automatización (objetivo): pruebas de API y/o E2E sobre el frontend web;
+      el proyecto aún no incluye Vitest/Jest en package.json; se propone
+      evaluar Vitest o Jest para lógica aislada y Playwright o Cypress para E2E,
+      más flutter_test / integration_test en móvil.
+
+5.2 Herramientas (propuesta y justificación)
+    • Navegador + DevTools: inspección de red, cookies, errores.
+    • Postman / Thunder Client / curl: repetición de llamadas API con tokens.
+    • Supabase Dashboard: datos de prueba, logs, SQL de verificación.
+    • [Futuro] Vitest o Jest: rápidos, ecosistema TypeScript/Next.
+    • [Futuro] Playwright o Cypress: regresión E2E del flujo crítico.
+    • Flutter: flutter test / integration_test para pantallas clave.
+
+5.3 Niveles de prueba
+    • Sistema / E2E (prioridad inicial): flujos completos usuario–servidor.
+    • Integración: API + Supabase + Storage en entorno de prueba.
+    • Unitarias: opcional sobre utilidades puras (p. ej. helpers); no es el
+      foco del 50 % inicial.
+
+
+------------------------------------------------------------------------------
+6. CRITERIOS DE SUSPENSIÓN Y REANUDACIÓN (§8 — recomendado)
+------------------------------------------------------------------------------
+
+    Suspensión: si no es posible iniciar sesión como orientador o no se puede
+    completar el flujo mínimo alumno (clave válida + acceso), se detienen las
+    pruebas funcionales dependientes hasta corregir el bloqueo.
+
+    Reanudación: cuando el defecto crítico esté corregido y desplegado en el
+    entorno bajo prueba, se repite el humo (login orientador + flujo alumno
+    mínimo, §2.2) y se continúa el plan.
+
+    Otros ejemplos de suspensión: caída prolongada de Supabase/OCR; bucket
+    inaccesible; variables de entorno ausentes en el servidor.
+
+
+------------------------------------------------------------------------------
+7. ENTREGABLES DE LA PRUEBA (§9 — parcial)
+------------------------------------------------------------------------------
+
+    • Este documento ampliado: Plan de Pruebas completo (100 % IEEE-829).
+    • Matriz de trazabilidad requisito ↔ caso ↔ resultado [COMPLETAR formato].
+    • Registro de ejecución: casos pasados/fallados, evidencias (capturas,
+      IDs de request).
+    • Informe de defectos (issues en GitHub o herramienta acordada).
+    • [Opcional] Suite automatizada: repositorio de tests + CI (GitHub Actions)
+      con Vitest/Jest/Playwright y/o jobs móviles.
+
+    Nota explícita para el curso/práctica:
+    • Combinación prevista: pruebas manuales y exploratorias (caja negra),
+      apoyo de IA para diseño de casos, y automatización incremental con
+      Vitest/Jest (lógica/API) y/o E2E cuando se integre en el repo.
+
+
+------------------------------------------------------------------------------
+8. CONTROL DE VERSIONES DEL DOCUMENTO (plan)
+------------------------------------------------------------------------------
+
+    Versión del plan: 0.1 (avance ~50 % en §1–§7)
+    Autor / equipo: [COMPLETAR]
+    Última actualización del plan: 2026-03-29
+
+
+================================================================================
+9. INFORME TÉCNICO DE PRUEBAS: SECCIONES QUE LO CONFORMAN
+================================================================================
+
+    Un informe técnico de pruebas (también llamado informe de pruebas, test
+    report o master test report) comunica qué se probó, cómo, qué ocurrió y
+    cuál es el veredicto respecto a los criterios de salida. En el desarrollo
+    de software suele alinearse con el estándar IEEE 829 (y su evolución en
+    ISO/IEC/IEEE 29119-3) para el documento “Test Report”.
+
+    Las secciones siguientes son las más habituales; pueden fusionarse o
+    renombrarse según la plantilla de la organización o del curso.
+
+------------------------------------------------------------------------------
+9.1  Identificación del informe
+------------------------------------------------------------------------------
+    • Título, identificador único del documento, versión y fecha.
+    • Producto o sistema probado, versión/build, entorno (desarrollo, staging,
+      producción de prueba).
+    • Referencias: plan de pruebas, especificación de diseño de pruebas,
+      requisitos, contrato.
+
+
+------------------------------------------------------------------------------
+9.2  Resumen y veredicto global
+------------------------------------------------------------------------------
+    • Resultado global: aprobado / aprobado con condiciones / no aprobado /
+      inconcluso (con justificación).
+    • Número total de casos (o escenarios) ejecutados y porcentaje o conteo
+      de pasados, fallados, bloqueados, no ejecutados.
+    • Mensaje breve para quien no leerá el detalle (equivalente a resumen
+      ejecutivo del informe de pruebas).
+
+
+------------------------------------------------------------------------------
+9.3  Alcance del informe
+------------------------------------------------------------------------------
+    • Qué módulos, plataformas (web, móvil, API) y tipos de prueba están
+      cubiertos por este informe.
+    • Qué quedó fuera o pendiente (regresión parcial, módulos aplazados).
+
+
+------------------------------------------------------------------------------
+9.4  Desviaciones respecto al plan
+------------------------------------------------------------------------------
+    • Cambios respecto al plan de pruebas aprobado: casos omitidos, prioridades
+      alteradas, entornos sustituidos, ventana de tiempo reducida.
+    • Impacto de esas desviaciones en la confianza del veredicto.
+
+
+------------------------------------------------------------------------------
+9.5  Metodología y criterios de evaluación aplicados
+------------------------------------------------------------------------------
+    • Tipos de prueba ejecutados (funcional, integración, regresión,
+      exploratoria, etc.) y criterios de éxito/fallo por tipo.
+    • Herramientas usadas en la ejecución (navegador, Postman, CI, etc.).
+
+
+------------------------------------------------------------------------------
+9.6  Resultados detallados por área, módulo o conjunto de casos
+------------------------------------------------------------------------------
+    • Tablas o listados: ID de caso, nombre, resultado (Pasa / Falla / Bloqueado
+      / N/A), fecha, ejecutor, observaciones, enlace a evidencia.
+    • Agrupación lógica (por épica, por riesgo, por sprint).
+
+
+------------------------------------------------------------------------------
+9.7  Incidentes, defectos y seguimiento
+------------------------------------------------------------------------------
+    • Relación con el sistema de issues: IDs, severidad, estado al cierre del
+      ciclo de pruebas.
+    • Defectos no corregidos aceptados para la release (con responsable y
+      workaround).
+
+
+------------------------------------------------------------------------------
+9.8  Métricas y cobertura (si aplica)
+------------------------------------------------------------------------------
+    • Cobertura de requisitos o de código (si se midió).
+    • Densidad de defectos, tendencia respecto a ciclos anteriores.
+    • Tiempos de respuesta u otras mediciones no funcionales registradas.
+
+
+------------------------------------------------------------------------------
+9.9  Riesgos y limitaciones del ciclo de pruebas
+------------------------------------------------------------------------------
+    • Datos de prueba insuficientes, dependencias externas inestables,
+      automatización ausente en zonas críticas, etc.
+
+
+------------------------------------------------------------------------------
+9.10 Conclusiones y recomendaciones
+------------------------------------------------------------------------------
+    • Síntesis técnica: ¿el build cumple los criterios de salida?
+    • Recomendaciones: correcciones obligatorias antes de producción, pruebas
+      adicionales sugeridas, mejoras al plan o a la automatización.
+
+
+------------------------------------------------------------------------------
+9.11 Anexos
+------------------------------------------------------------------------------
+    • Evidencias (capturas, logs, exportaciones), glosario, referencias
+      normativas (IEEE 829, ISO 29119, etc.).
+
+
+================================================================================
+10. RESULTADOS DE LAS PRUEBAS DE SOFTWARE — SISTEMA A.I.D.A
+================================================================================
+
+    Instrucción: tras cada ciclo de ejecución (sprint, release candidata o
+    entrega académica), actualizar esta sección y el bloque de control §11.
+    Las tabillas usan [COMPLETAR] donde el ejecutor debe registrar hechos
+    verificables (fechas, nombres, IDs de issue).
+
+------------------------------------------------------------------------------
+10.1  Identificación del ciclo de pruebas
+------------------------------------------------------------------------------
+
+    Informe de resultados — ID interno: [COMPLETAR] ej. AIDA-TR-2026-001
+    Fecha inicio ejecución:     [COMPLETAR]
+    Fecha fin ejecución:        [COMPLETAR]
+    Versión / build bajo prueba: [COMPLETAR] (coherente con §3.1)
+    Commit hash (git):          [COMPLETAR]
+    Entorno:                    [COMPLETAR] local / staging / otro
+    Ejecutores (QA / equipo):   [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+10.2  Resumen ejecutivo del ciclo
+------------------------------------------------------------------------------
+
+    Veredicto global: [COMPLETAR] Aprobado | Aprobado con condiciones |
+                      No aprobado | Inconcluso
+
+    Justificación breve (máx. 5 líneas):
+    [COMPLETAR]
+
+    Conteos (rellenar al cerrar el ciclo):
+
+    ┌─────────────────────────┬──────────┐
+    │ Casos / escenarios      │ Cantidad │
+    ├─────────────────────────┼──────────┤
+    │ Planificados            │ [COMPLETAR]      │
+    │ Ejecutados              │ [COMPLETAR]      │
+    │ Pasados                 │ [COMPLETAR]      │
+    │ Fallados                │ [COMPLETAR]      │
+    │ Bloqueados              │ [COMPLETAR]      │
+    │ No ejecutados           │ [COMPLETAR]      │
+    └─────────────────────────┴──────────┘
+
+
+------------------------------------------------------------------------------
+10.3  Resultados por característica (C1–C10, §4)
+------------------------------------------------------------------------------
+
+    Escala sugerida por fila: OK | OK con observaciones | Falla | N/E (no
+    ejecutado) | N/A (no aplica en este entorno).
+
+    Caract.  Descripción breve (§4)              Resultado    Observaciones
+    -------------------------------------------------------------------------
+    C1       Login / sesión orientador (web/app) [COMPLETAR]  [COMPLETAR]
+    C2       Flujo alumno (clave + cuenta)       [COMPLETAR]  [COMPLETAR]
+    C3       Subida y estado docs (alumno)       [COMPLETAR]  [COMPLETAR]
+    C4       Validar / rechazar entrega          [COMPLETAR]  [COMPLETAR]
+    C5       Subida orientador + adjuntos        [COMPLETAR]  [COMPLETAR]
+    C6       Descarga desde panel                 [COMPLETAR]  [COMPLETAR]
+    C7       OCR / persistencia (si API activa)  [COMPLETAR]  [COMPLETAR]
+    C8       Errores y límites (401, tamaño)      [COMPLETAR]  [COMPLETAR]
+    C9       UI responsive / usabilidad básica   [COMPLETAR]  [COMPLETAR]
+    C10      Grupo vencido / archivo muerto       [COMPLETAR]  [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+10.4  Registro de casos de prueba (plantilla ampliable)
+------------------------------------------------------------------------------
+
+    Copiar filas según sea necesario. Evidencia: ruta o enlace a captura/log.
+
+    ID caso  Título / pasos clave           Resultado  Defecto   Evidencia
+    -------- ----------------------------- ---------- --------- ----------
+    [COMPLETAR] [COMPLETAR]                 [COMPLETAR] [COMPLETAR] [COMPLETAR]
+    [COMPLETAR] [COMPLETAR]                 [COMPLETAR] [COMPLETAR] [COMPLETAR]
+    [COMPLETAR] [COMPLETAR]                 [COMPLETAR] [COMPLETAR] [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+10.5  Pruebas por plataforma (resumen)
+------------------------------------------------------------------------------
+
+    Plataforma              Ámbito probado              Resultado   Notas
+    ----------------------  --------------------------  ----------  -------
+    Web (Next.js / aida-web) [COMPLETAR]                  [COMPLETAR] [COMPLETAR]
+    API Next (/api/...)     [COMPLETAR]                  [COMPLETAR] [COMPLETAR]
+    Supabase / Storage      [COMPLETAR]                  [COMPLETAR] [COMPLETAR]
+    App Flutter (AppAida)   [COMPLETAR]                  [COMPLETAR] [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+10.6  Incidentes y defectos vinculados a este ciclo
+------------------------------------------------------------------------------
+
+    Herramienta de seguimiento: [COMPLETAR]
+
+    Lista (ID — título — severidad — estado al cierre del ciclo):
+    [COMPLETAR]
+
+    Defectos aceptados sin corrección para esta versión:
+    [COMPLETAR o “ninguno”]
+
+
+------------------------------------------------------------------------------
+10.7  Desviaciones respecto al plan (§5–§7)
+------------------------------------------------------------------------------
+
+    [COMPLETAR — ej. “No se ejecutó C7 por ausencia de AIDA_OCR_API_BASE en
+    staging”; “Se redujo el alcance móvil a solo login orientador”, etc.]
+
+
+------------------------------------------------------------------------------
+10.8  Métricas adicionales (opcional)
+------------------------------------------------------------------------------
+
+    Cobertura de requisitos / HU: [COMPLETAR o N/A]
+    Pruebas automatizadas ejecutadas (CI): [COMPLETAR o N/A]
+    Otros: [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+10.9  Conclusiones y recomendaciones del ciclo
+------------------------------------------------------------------------------
+
+    Conclusiones:
+    [COMPLETAR]
+
+    Recomendaciones para el siguiente ciclo o release:
+    [COMPLETAR]
+
+
+------------------------------------------------------------------------------
+11. CONTROL DE VERSIONES DEL DOCUMENTO (completo)
+------------------------------------------------------------------------------
+
+    Versión documento: 0.2 — Plan de pruebas (§1–§8) + Informe técnico de
+                         pruebas — secciones típicas (§9) + Resultados A.I.D.A
+                         plantilla (§10).
+    Autor / equipo: [COMPLETAR]
+    Última actualización: 2026-03-29
+
+    Historial resumido:
+      0.1 — Plan de pruebas inicial (~50 % IEEE-829), secciones 1–7 + 8.
+      0.2 — Incorporación §9 (estructura informe de pruebas) y §10–§11
+            (resultados y control de versión unificado).
+
+================================================================================
